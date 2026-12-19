@@ -18,8 +18,12 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@livekit/components-react": "^2.9.26",
+    "@livekit/components-styles": "^1.2.0",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
     "luxon": "^3.7.2",
     "next": "16.5.3",
     "react": "19.3.1",

@@ -121,3 +121,31 @@ export async function listLessons(
     .orderBy(when === "upcoming" ? asc(bookings.startsAt) : desc(bookings.startsAt))
     .limit(50);
 }
+
+/**
+ * One lesson, only if `user` is its student or teacher. Returns null otherwise,
+ * so callers can't tell someone else's lesson apart from a missing one.
+ */
+export async function getLessonForUser(
+  bookingId: string,
+  user: { id: string; role: "student" | "teacher" },
+): Promise<LessonView | null> {
+  const ownerColumn = user.role === "teacher" ? bookings.teacherId : bookings.studentId;
+  const [lesson] = await db
+    .select({
+      id: bookings.id,
+      startsAt: bookings.startsAt,
+      endsAt: bookings.endsAt,
+      status: bookings.status,
+      note: bookings.note,
+      teacherName: teacher.name,
+      studentName: student.name,
+      studentEmail: student.email,
+    })
+    .from(bookings)
+    .innerJoin(teacher, eq(teacher.id, bookings.teacherId))
+    .innerJoin(student, eq(student.id, bookings.studentId))
+    .where(and(eq(bookings.id, bookingId), eq(ownerColumn, user.id)))
+    .limit(1);
+  return lesson ?? null;
+}

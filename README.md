@@ -13,16 +13,21 @@ availability and sees who booked what.
 - See open lesson times for the next 4 weeks, **in their own local time**.
 - Book a lesson with an optional note ("I want to practise for a job interview").
 - See upcoming and past lessons; cancel up to 24 hours before.
+- Join the lesson's **video classroom** in the browser (camera/mic check, screen share, chat).
 
 **Teacher**
 - Set a weekly schedule (e.g. Mon–Fri 09:00–13:00), in their own time zone.
 - See all upcoming lessons with the student's name, email and note.
 - Cancel any lesson.
+- Teach in the same video classroom, with moderator rights in the room.
 
 **Under the hood**
 - Times are stored in UTC; availability is stored as wall-clock times in the teacher's
   time zone, so "09:00" stays 09:00 across daylight-saving changes.
 - Double-booking is prevented: each booking re-checks the slot inside a write transaction.
+- Video runs on [LiveKit](https://livekit.io). Each lesson has its own private room. The server
+  issues a join token only to that lesson's student and teacher, only while the classroom is open
+  (15 minutes before to 30 minutes after), and the token expires when the classroom closes.
 - Booking rules (lesson length, minimum notice, booking window, cancellation notice) live in
   [`src/lib/booking-rules.ts`](src/lib/booking-rules.ts).
 
@@ -34,6 +39,7 @@ availability and sees who booked what.
 | Styling | Tailwind CSS 4 |
 | Database | SQLite via [libSQL](https://github.com/tursodatabase/libsql) + [Drizzle ORM](https://orm.drizzle.team) (works locally as a file, or hosted on Turso) |
 | Auth | Hand-rolled: bcrypt password hashes, random session tokens stored hashed (SHA-256) in the database, `httpOnly` cookies |
+| Video | LiveKit (`livekit-server-sdk` for tokens, `@livekit/components-react` for the room UI) |
 | Validation | Zod |
 | Dates | Luxon |
 | Tests | Vitest |
@@ -50,6 +56,15 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+### Video classroom
+
+The classroom needs a LiveKit server. Either:
+
+- **LiveKit Cloud** (free tier): create a project at https://cloud.livekit.io and put its URL, API key
+  and secret in `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` in `.env`; or
+- **Locally:** install `livekit-server` (https://docs.livekit.io/home/self-hosting/local/) and run
+  `livekit-server --dev`. The defaults in `.env.example` already point at it.
 
 - **Teacher:** log in with `TEACHER_EMAIL` / `TEACHER_PASSWORD` from `.env`.
   A new teacher gets a default Mon–Fri schedule you can edit under **Availability**.
@@ -76,6 +91,7 @@ src/
     actions/          Server Actions: auth, bookings, availability
     book/             Student: pick a time and book
     dashboard/        Upcoming and past lessons (both roles)
+    lessons/[id]/classroom/  Video classroom for one lesson
     teacher/availability/  Teacher: weekly schedule
     login/, register/
   components/         UI building blocks and forms
@@ -83,6 +99,7 @@ src/
   lib/
     scheduling.ts     Pure slot generation (time zones, DST, conflicts) + tests
     booking-rules.ts  Lesson length, notice periods, booking window
+    livekit.ts        LiveKit join tokens
     session.ts        Session cookies and lookup
     dal.ts            Data Access Layer: getCurrentUser / requireUser / requireRole
     queries.ts        Database reads
@@ -93,7 +110,8 @@ scripts/seed.mts      Teacher account seed
 
 ## Roadmap
 
-- [ ] Video call link per lesson (Zoom / Google Meet / Jitsi)
+- [x] Video classroom per lesson (LiveKit)
+- [ ] Classroom extras: shared whiteboard, lesson recording, in-class notes
 - [ ] Email confirmations and reminders
 - [ ] Payments and lesson packages (Stripe)
 - [ ] Lesson notes, homework and shared materials

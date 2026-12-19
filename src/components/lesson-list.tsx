@@ -1,8 +1,8 @@
-import { canStudentCancel, BOOKING_RULES } from "@/lib/booking-rules";
+import { canStudentCancel, classroomWindow, BOOKING_RULES } from "@/lib/booking-rules";
 import { formatLongDay, formatTimeRange } from "@/lib/format";
 import type { LessonView } from "@/lib/queries";
 import { CancelLessonButton } from "./cancel-lesson-button";
-import { Badge } from "./ui";
+import { Badge, ButtonLink } from "./ui";
 
 export function LessonList({
   lessons,
@@ -26,6 +26,7 @@ export function LessonList({
         const time = formatTimeRange(lesson.startsAt, lesson.endsAt, viewer.timezone);
         const cancelled = lesson.status === "cancelled";
         const upcoming = lesson.startsAt > now;
+        const classroomOpen = classroomWindow(lesson, now).state === "open";
         const canCancel =
           !cancelled &&
           upcoming &&
@@ -55,8 +56,11 @@ export function LessonList({
             </div>
             <div className="flex items-center gap-3">
               {cancelled && <Badge>Cancelled</Badge>}
+              {classroomOpen && (
+                <ButtonLink href={`/lessons/${lesson.id}/classroom`}>Join class</ButtonLink>
+              )}
               {canCancel && <CancelLessonButton id={lesson.id} when={`${day}, ${time}`} />}
-              {!cancelled && upcoming && !canCancel && (
+              {!cancelled && upcoming && !canCancel && !classroomOpen && (
                 <span className="text-xs text-ink-faint">
                   Less than {BOOKING_RULES.studentCancelNoticeHours}h to go: contact your teacher to cancel
                 </span>

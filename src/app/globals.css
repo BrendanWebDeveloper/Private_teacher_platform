@@ -26,3 +26,25 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
 }
+
+/* The name field in LiveKit's pre-join screen isn't used: names come from the account. */
+.classroom-prejoin .lk-prejoin input#username {
+  display: none;
+}
+.classroom-prejoin .lk-prejoin {
+  margin-inline: auto;
+}
+
+/* LiveKit components: use the site's brand colour. */
+/* Doubled attribute selector: LiveKit's own stylesheet loads later with the same specificity. */
+[data-lk-theme][data-lk-theme] {
+  --lk-accent-bg: var(--color-brand-600);
+  --lk-accent2: var(--color-brand-500);
+  --lk-accent3: var(--color-brand-500);
+  --lk-accent4: var(--color-brand-500);
+  --lk-accent-fg: #fff;
+}
+.classroom-prejoin [data-lk-theme],
+.classroom-prejoin .lk-prejoin {
+  background: transparent;
+}
