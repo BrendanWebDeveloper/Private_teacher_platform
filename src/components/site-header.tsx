@@ -10,10 +10,11 @@ export function SiteHeader() {
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight text-ink">
-          <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-brand-600 text-sm text-white">
-            PL
+          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-sm text-white">
+            {SITE.monogram}
           </span>
-          {SITE.name}
+          <span className="hidden sm:inline">{SITE.name}</span>
+          <span className="sm:hidden">{SITE.shortName}</span>
         </Link>
         <Suspense fallback={<div className="h-9 w-40" />}>
           <UserNav />

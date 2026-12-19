@@ -1,4 +1,4 @@
-# Private Lessons: a booking platform for private teachers
+# Be Bilingual with Brendan
 
 A web app for an independent English (ESL) teacher to run private lessons in one place.
 Students create an account and book one-to-one lessons; the teacher sets their weekly
