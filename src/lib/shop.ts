@@ -1,11 +1,11 @@
 /**
  * Class token packs sold in the shop. One token = one class.
  * Edit names, sizes and prices here. Prices are in the smallest currency unit
- * (cents), so 2500 = 25.00.
+ * (cents), so 1800 = €18.00.
  */
 export const SHOP = {
-  currency: "USD",
-  locale: "en-US",
+  currency: "EUR",
+  locale: "en-IE",
 } as const;
 
 export type TokenPack = {
@@ -22,14 +22,14 @@ export const TOKEN_PACKS: TokenPack[] = [
     id: "single",
     name: "Single class",
     tokens: 1,
-    priceCents: 2500,
+    priceCents: 1800,
     description: "Try a class, or top up when you need one more.",
   },
   {
     id: "pack-5",
     name: "5-class pack",
     tokens: 5,
-    priceCents: 11500,
+    priceCents: 8500,
     description: "A steady month of practice, one class a week.",
     highlight: true,
   },
@@ -37,7 +37,7 @@ export const TOKEN_PACKS: TokenPack[] = [
     id: "pack-10",
     name: "10-class pack",
     tokens: 10,
-    priceCents: 22000,
+    priceCents: 16000,
     description: "The best value, for real, consistent progress.",
   },
 ];
