@@ -8,6 +8,8 @@ import { requireRole } from "@/lib/dal";
 import { formatDay, formatLongDay, formatTimeRange, formatTime, zoneLabel } from "@/lib/format";
 import { getOpenSlots, listTeachers } from "@/lib/queries";
 import { groupSlotsByDay } from "@/lib/scheduling";
+import { tokenLabel } from "@/lib/shop";
+import { getTokenBalance } from "@/lib/tokens";
 
 export const metadata: Metadata = { title: "Book a lesson" };
 
@@ -26,7 +28,7 @@ function one(value: string | string[] | undefined): string | undefined {
 async function Book({ searchParams }: { searchParams: PageProps<"/book">["searchParams"] }) {
   const student = await requireRole("student");
   const params = await searchParams;
-  const teachers = await listTeachers();
+  const [teachers, balance] = await Promise.all([listTeachers(), getTokenBalance(student.id)]);
 
   if (teachers.length === 0) {
     return (
@@ -124,22 +126,51 @@ async function Book({ searchParams }: { searchParams: PageProps<"/book">["search
                   </p>
                   <p className="mt-1 text-sm text-ink-muted">with {teacher.name}</p>
                 </div>
-                <BookLessonForm key={selected.startsAt.getTime()} teacherId={teacher.id} startsAt={selected.startsAt.getTime()} />
-                <p className="text-xs text-ink-faint">
-                  You can cancel online up to {BOOKING_RULES.studentCancelNoticeHours} hours before the lesson.
-                </p>
+                {balance > 0 ? (
+                  <>
+                    <p className="rounded-lg bg-canvas px-3 py-2 text-sm text-ink-muted">
+                      Uses <strong className="text-ink">1 class token</strong>. You&apos;ll have{" "}
+                      {tokenLabel(balance - 1)} left.
+                    </p>
+                    <BookLessonForm
+                      key={selected.startsAt.getTime()}
+                      teacherId={teacher.id}
+                      startsAt={selected.startsAt.getTime()}
+                    />
+                    <p className="text-xs text-ink-faint">
+                      Cancel online up to {BOOKING_RULES.studentCancelNoticeHours} hours before and your token
+                      comes back.
+                    </p>
+                  </>
+                ) : (
+                  <NoTokens />
+                )}
               </div>
             ) : (
+              <div className="space-y-4">
+              {balance === 0 && <NoTokens />}
               <p className="text-sm text-ink-muted">
                 {one(params.slot)
                   ? "That time is no longer available. Please pick another one."
-                  : "Pick a time to book your lesson."}
+                  : `Pick a time to book your lesson. You have ${tokenLabel(balance)}.`}
               </p>
+              </div>
             )}
           </Card>
         </aside>
       </div>
     </>
+  );
+}
+
+function NoTokens() {
+  return (
+    <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      <p>You need a class token to book. One token is one class.</p>
+      <ButtonLink href="/shop" className="w-full">
+        Get class tokens
+      </ButtonLink>
+    </div>
   );
 }
 

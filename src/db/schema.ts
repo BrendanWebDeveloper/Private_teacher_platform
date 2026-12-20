@@ -15,7 +15,10 @@ const id = () =>
 const createdAt = () =>
   integer("created_at", { mode: "timestamp_ms" })
     .notNull()
-    .default(sql`(unixepoch() * 1000)`);
+    .default(sql`(unixepoch() * 1000)`)
+    // Set in the app too, for millisecond precision (the SQL default has
+    // whole seconds), so history lists keep the right order.
+    .$defaultFn(() => new Date());
 
 export const users = sqliteTable("users", {
   id: id(),
@@ -94,3 +97,59 @@ export const bookings = sqliteTable(
 export type User = typeof users.$inferSelect;
 export type AvailabilityRule = typeof availabilityRules.$inferSelect;
 export type Booking = typeof bookings.$inferSelect;
+
+export const TOKEN_REASONS = ["purchase", "booking", "refund", "adjustment"] as const;
+export type TokenReason = (typeof TOKEN_REASONS)[number];
+
+/**
+ * Class token ledger. Every change to a student's balance is one row:
+ * +5 for a purchased pack, -1 for a booking, +1 for a refunded cancellation.
+ * The balance is the sum of `amount`, so the history always explains it.
+ */
+export const tokenTransactions = sqliteTable(
+  "token_transactions",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    reason: text("reason", { enum: TOKEN_REASONS }).notNull(),
+    bookingId: text("booking_id").references(() => bookings.id, { onDelete: "set null" }),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    /** Who made a manual adjustment, and why. */
+    createdBy: text("created_by").references(() => users.id),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("token_tx_student_idx").on(t.studentId, t.createdAt)],
+);
+
+export const ORDER_STATUSES = ["pending", "paid", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+/** A purchase of a token pack in the shop. */
+export const orders = sqliteTable(
+  "orders",
+  {
+    id: id(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    packId: text("pack_id").notNull(),
+    tokens: integer("tokens").notNull(),
+    /** Price in the smallest currency unit (cents). */
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull(),
+    status: text("status", { enum: ORDER_STATUSES }).notNull().default("pending"),
+    /** Which payment provider handled it ("demo" today; "stripe" later). */
+    provider: text("provider").notNull(),
+    providerRef: text("provider_ref"),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("orders_student_idx").on(t.studentId, t.createdAt)],
+);
+
+export type TokenTransaction = typeof tokenTransactions.$inferSelect;
+export type Order = typeof orders.$inferSelect;

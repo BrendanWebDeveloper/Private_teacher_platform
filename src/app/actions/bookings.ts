@@ -10,6 +10,7 @@ import { BOOKING_RULES, canStudentCancel } from "@/lib/booking-rules";
 import { requireRole, requireUser } from "@/lib/dal";
 import { getTeacher, listAvailabilityRules, listTeacherBusy } from "@/lib/queries";
 import { generateSlots } from "@/lib/scheduling";
+import { addTokenTransaction, getTokenBalance, refundBookingToken } from "@/lib/tokens";
 import { BookLessonSchema, echo, type FormState } from "@/lib/validation";
 
 export async function bookLesson(_state: FormState, formData: FormData): Promise<FormState> {
@@ -45,12 +46,20 @@ export async function bookLesson(_state: FormState, formData: FormData): Promise
       if (!open.some((s) => s.startsAt.getTime() === startsAt.getTime())) {
         return "unavailable" as const;
       }
-      await tx.insert(bookings).values({
-        teacherId,
+      // Checked inside the same transaction, so two quick bookings can't
+      // both spend the last token.
+      if ((await getTokenBalance(student.id, tx)) < 1) {
+        return "no-tokens" as const;
+      }
+      const [booking] = await tx
+        .insert(bookings)
+        .values({ teacherId, studentId: student.id, startsAt, endsAt, note })
+        .returning({ id: bookings.id });
+      await addTokenTransaction(tx, {
         studentId: student.id,
-        startsAt,
-        endsAt,
-        note,
+        amount: -1,
+        reason: "booking",
+        bookingId: booking.id,
       });
       return "booked" as const;
     },
@@ -59,6 +68,9 @@ export async function bookLesson(_state: FormState, formData: FormData): Promise
 
   if (result === "unavailable") {
     return { message: "Sorry, that time is no longer available. Please pick another.", values };
+  }
+  if (result === "no-tokens") {
+    return { message: "You need a class token to book. Get one in the shop.", values };
   }
 
   revalidatePath("/dashboard");
@@ -89,10 +101,24 @@ export async function cancelLesson(formData: FormData): Promise<void> {
     redirect("/dashboard?error=too-late");
   }
 
-  await db
-    .update(bookings)
-    .set({ status: "cancelled", cancelledAt: new Date(), cancelledBy: user.id })
-    .where(and(eq(bookings.id, id), eq(bookings.status, "confirmed")));
+  // Cancel and give the class token back in one transaction, so a token is
+  // refunded only if this request is the one that cancelled the lesson.
+  await db.transaction(
+    async (tx) => {
+      const cancelled = await tx
+        .update(bookings)
+        .set({ status: "cancelled", cancelledAt: new Date(), cancelledBy: user.id })
+        .where(and(eq(bookings.id, id), eq(bookings.status, "confirmed")))
+        .returning({ id: bookings.id });
+      if (cancelled.length === 0) return;
+      await refundBookingToken(
+        tx,
+        booking,
+        user.role === "teacher" ? "Lesson cancelled by teacher" : "Lesson cancelled",
+      );
+    },
+    { behavior: "immediate" },
+  );
 
   revalidatePath("/dashboard");
   redirect("/dashboard?cancelled=1");

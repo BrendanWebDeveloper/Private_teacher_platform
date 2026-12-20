@@ -70,3 +70,19 @@ export type FormState =
 export function echo(formData: FormData, keys: string[]): Record<string, string> {
   return Object.fromEntries(keys.map((k) => [k, String(formData.get(k) ?? "")]));
 }
+
+export const TokenAdjustmentSchema = z.object({
+  studentId: z.string().min(1),
+  amount: z.coerce
+    .number({ error: "Enter a number." })
+    .int({ error: "Use a whole number." })
+    .min(-50, { error: "Between -50 and 50." })
+    .max(50, { error: "Between -50 and 50." })
+    .refine((n) => n !== 0, { error: "Enter a number other than 0." }),
+  note: z
+    .string()
+    .trim()
+    .max(200, { error: "Keep the note under 200 characters." })
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+});

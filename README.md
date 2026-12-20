@@ -11,19 +11,25 @@ availability and sees who booked what.
 **Students**
 - Sign up and log in (email + password). Their time zone is detected automatically.
 - See open lesson times for the next 4 weeks, **in their own local time**.
-- Book a lesson with an optional note ("I want to practise for a job interview").
-- See upcoming and past lessons; cancel up to 24 hours before.
+- Buy **class tokens** in the shop (1, 5 or 10-class packs). One token = one class.
+- Book a lesson with an optional note ("I want to practise for a job interview"); it uses 1 token.
+- See their token balance in the header and full token history on their profile.
+- See upcoming and past lessons; cancel up to 24 hours before and get the token back.
 - Join the lesson's **video classroom** in the browser (camera/mic check, screen share, chat).
 
 **Teacher**
 - Set a weekly schedule (e.g. Mon–Fri 09:00–13:00), in their own time zone.
 - See all upcoming lessons with the student's name, email and note.
-- Cancel any lesson.
+- Cancel any lesson (the student's token is refunded).
+- See every student's token balance, and add or remove tokens by hand (e.g. for bank transfers).
 - Teach in the same video classroom, with moderator rights in the room.
 
 **Under the hood**
 - Times are stored in UTC; availability is stored as wall-clock times in the teacher's
   time zone, so "09:00" stays 09:00 across daylight-saving changes.
+- Tokens are a ledger: every purchase, booking, refund and manual change is a row, and the balance
+  is their sum, so the history always explains the number. Spending a token happens in the same
+  transaction as the booking, so a student can't spend the same token twice.
 - Double-booking is prevented: each booking re-checks the slot inside a write transaction.
 - Video runs on [LiveKit](https://livekit.io). Each lesson has its own private room. The server
   issues a join token only to that lesson's student and teacher, only while the classroom is open
@@ -56,6 +62,13 @@ npm run dev
 ```
 
 Open http://localhost:3000.
+
+### Shop and payments
+
+Token packs and prices are in [`src/lib/shop.ts`](src/lib/shop.ts). Payments are not connected yet:
+with `PAYMENTS_PROVIDER=demo` the shop uses a simulated **test checkout** that charges nothing.
+Leave `PAYMENTS_PROVIDER` empty on a public site until a real provider (e.g. Stripe) is added,
+which switches purchasing off. [`src/lib/payments.ts`](src/lib/payments.ts) describes where it plugs in.
 
 ### Video classroom
 
@@ -92,7 +105,10 @@ src/
     book/             Student: pick a time and book
     dashboard/        Upcoming and past lessons (both roles)
     lessons/[id]/classroom/  Video classroom for one lesson
+    shop/             Token packs and (test) checkout
+    profile/          Token balance, history, purchases, account details
     teacher/availability/  Teacher: weekly schedule
+    teacher/students/ Teacher: students, balances, manual token changes
     login/, register/
   components/         UI building blocks and forms
   db/                 Drizzle schema and client
@@ -100,6 +116,9 @@ src/
     scheduling.ts     Pure slot generation (time zones, DST, conflicts) + tests
     booking-rules.ts  Lesson length, notice periods, booking window
     livekit.ts        LiveKit join tokens
+    tokens.ts         Class token ledger and balances
+    orders.ts         Shop orders and fulfilment
+    shop.ts           Token packs and prices
     session.ts        Session cookies and lookup
     dal.ts            Data Access Layer: getCurrentUser / requireUser / requireRole
     queries.ts        Database reads
@@ -113,7 +132,8 @@ scripts/seed.mts      Teacher account seed
 - [x] Video classroom per lesson (LiveKit)
 - [ ] Classroom extras: shared whiteboard, lesson recording, in-class notes
 - [ ] Email confirmations and reminders
-- [ ] Payments and lesson packages (Stripe)
+- [x] Class tokens, token packs and shop (test checkout)
+- [ ] Real payments (Stripe Checkout + webhook)
 - [ ] Lesson notes, homework and shared materials
 - [ ] Teacher settings page (lesson length, prices, time off / blocked dates)
 - [ ] Student profile: level (A1–C2), goals, time zone change
